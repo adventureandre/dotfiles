@@ -88,6 +88,14 @@ source <(fzf --zsh)
 # zoxide - cd inteligente (use "z pasta" em vez de "cd /caminho/longo/pasta")
 eval "$(zoxide init zsh)"
 
+# Aliases kubectl (fallback caso o plugin do oh-my-zsh não carregue)
+alias k='kubectl'
+alias kgp='kubectl get pods'
+alias kgs='kubectl get svc'
+alias kgd='kubectl get deployments'
+alias kgn='kubectl get nodes'
+alias kga='kubectl get all'
+
 # Aliases úteis
 alias ls="eza --group-directories-first"
 alias ll="eza -la --group-directories-first --git"

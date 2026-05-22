@@ -19,6 +19,26 @@ NC='\033[0m'
 log() { echo -e "${GREEN}[+]${NC} $1"; }
 warn() { echo -e "${YELLOW}[!]${NC} $1"; }
 
+# Detecta execução remota (curl | bash) e clona o repo se necessário
+REPO_URL="https://github.com/adventureandre/dotfiles.git"
+DOTFILES_DIR="${DOTFILES_DIR:-$HOME/dotfiles}"
+
+if [ ! -f "$(dirname "$0")/install.sh" ] || [ ! -f "$(dirname "$0")/.zshrc" ]; then
+    log "Execução remota detectada — clonando repositório..."
+    if ! command -v git &>/dev/null; then
+        log "Instalando git..."
+        sudo apt update && sudo apt install -y git
+    fi
+    if [ -d "$DOTFILES_DIR/.git" ]; then
+        log "Repo já existe em $DOTFILES_DIR — atualizando..."
+        git -C "$DOTFILES_DIR" pull --ff-only || warn "Falha no pull — usando estado atual"
+    else
+        git clone "$REPO_URL" "$DOTFILES_DIR"
+    fi
+    log "Re-executando install.sh a partir de $DOTFILES_DIR..."
+    exec bash "$DOTFILES_DIR/install.sh" "$@"
+fi
+
 DOTFILES_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # 1. Instalar Zsh

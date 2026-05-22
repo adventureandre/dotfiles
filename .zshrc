@@ -5,6 +5,11 @@ if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]
   source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
 
+# Homebrew (deve vir antes dos PATHs customizados)
+if [ -x "/home/linuxbrew/.linuxbrew/bin/brew" ]; then
+  eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+fi
+
 # Caminho do Oh My Zsh
 export ZSH="$HOME/.oh-my-zsh"
 
@@ -46,47 +51,46 @@ bindkey '^[[B' history-search-forward
 
 # Editor padrão
 export EDITOR='nvim'
-
-# Homebrew
-eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
-
-# Caminho extra se necessário
-export PATH="$HOME/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
+export VISUAL='nvim'
 
 # Linguagem
 export LANG=pt_BR.UTF-8
 
-export JAVA_HOME=~/.jdks/ms-21.0.10
-export PATH="$JAVA_HOME/bin:$PATH"
+# Java (só se o JDK estiver instalado)
+if [ -d "$HOME/.jdks/ms-21.0.10" ]; then
+  export JAVA_HOME="$HOME/.jdks/ms-21.0.10"
+fi
 
-# bun completions
-[ -s "/home/andre-luiz/.bun/_bun" ] && source "/home/andre-luiz/.bun/_bun"
-
-# bun
+# Bun
 export BUN_INSTALL="$HOME/.bun"
-export PATH="$BUN_INSTALL/bin:$PATH"
+[ -s "$BUN_INSTALL/_bun" ] && source "$BUN_INSTALL/_bun"
 
-# Aliases projeto public-management (Sigep)
-alias legado='JAVA_HOME=~/.jdks/ms-11.0.30 PATH=~/.jdks/ms-11.0.30/bin:$PATH mvn -s .m2/settings.xml jetty:run -P jetty'
-alias legado-clean='JAVA_HOME=~/.jdks/ms-11.0.30 PATH=~/.jdks/ms-11.0.30/bin:$PATH mvn -s .m2/settings.xml clean install -DskipTests'
+# PATH customizado (consolidado, sem duplicações)
+export PATH="$HOME/bin:$HOME/.local/bin:${JAVA_HOME:+$JAVA_HOME/bin:}$BUN_INSTALL/bin:$PATH"
 
+# NVM
 export NVM_DIR="$HOME/.nvm"
 [ -s "/home/linuxbrew/.linuxbrew/opt/nvm/nvm.sh" ] && \. "/home/linuxbrew/.linuxbrew/opt/nvm/nvm.sh"  # This loads nvm
 [ -s "/home/linuxbrew/.linuxbrew/opt/nvm/etc/bash_completion.d/nvm" ] && \. "/home/linuxbrew/.linuxbrew/opt/nvm/etc/bash_completion.d/nvm"  # This loads nvm bash_completion
 
 # --- Ferramentas turbinadas ---
 
-# thefuck - corretor de comandos (digite "fuck" pra corrigir o último comando errado)
-eval $(thefuck --alias)
+# pay-respects - corretor de comandos (substitui thefuck, que foi deprecado)
+# Mantém o alias 'fuck' por muscle memory
+if command -v pay-respects &>/dev/null; then
+  eval "$(pay-respects --alias fuck)"
+elif command -v thefuck &>/dev/null; then
+  eval "$(thefuck --alias)"
+fi
 
 # atuin - histórico de comandos inteligente
-eval "$(atuin init zsh)"
+command -v atuin &>/dev/null && eval "$(atuin init zsh)"
 
 # fzf - busca fuzzy (Ctrl+R = histórico, Ctrl+T = arquivos, Alt+C = diretórios)
-source <(fzf --zsh)
+command -v fzf &>/dev/null && eval "$(fzf --zsh)"
 
 # zoxide - cd inteligente (use "z pasta" em vez de "cd /caminho/longo/pasta")
-eval "$(zoxide init zsh)"
+command -v zoxide &>/dev/null && eval "$(zoxide init zsh)"
 
 # Aliases kubectl (fallback caso o plugin do oh-my-zsh não carregue)
 alias k='kubectl'
@@ -102,3 +106,7 @@ alias ll="eza -la --group-directories-first --git"
 alias lt="eza --tree --level=2"
 alias cat="bat --style=auto"
 alias find="fd"
+
+# Aliases projeto public-management (Sigep)
+alias legado='JAVA_HOME=~/.jdks/ms-11.0.30 PATH=~/.jdks/ms-11.0.30/bin:$PATH mvn -s .m2/settings.xml jetty:run -P jetty'
+alias legado-clean='JAVA_HOME=~/.jdks/ms-11.0.30 PATH=~/.jdks/ms-11.0.30/bin:$PATH mvn -s .m2/settings.xml clean install -DskipTests'

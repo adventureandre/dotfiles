@@ -25,9 +25,14 @@ DOTFILES_DIR="$(cd "$(dirname "$0")" && pwd)"
 if ! command -v zsh &>/dev/null; then
     log "Instalando Zsh..."
     sudo apt update && sudo apt install -y zsh
-    chsh -s $(which zsh)
+fi
+
+# 1b. Definir Zsh como shell padrão (não falha se chsh exigir senha em SSH)
+if [ "$(basename "${SHELL:-}")" != "zsh" ]; then
+    log "Mudando shell padrão para zsh..."
+    chsh -s "$(which zsh)" || warn "Falha ao mudar shell. Rode manualmente: chsh -s $(which zsh)"
 else
-    log "Zsh já instalado"
+    log "Zsh já é o shell padrão"
 fi
 
 # 2. Instalar Oh My Zsh
@@ -69,6 +74,7 @@ sudo apt update && sudo apt install -y \
     git \
     curl \
     zsh \
+    neovim \
     kubectx
 
 # 5b. Instalar kubens (pacote kubectx do Ubuntu não inclui kubens)
@@ -106,6 +112,7 @@ fi
 # 7. Instalar ferramentas via Brew
 log "Instalando ferramentas via Brew..."
 brew install \
+    atuin \
     bat \
     btop \
     eza \
@@ -121,7 +128,6 @@ brew install \
     ripgrep \
     thefuck \
     tldr \
-    atuin \
     zoxide
 
 # 8. Linkar dotfiles
@@ -130,10 +136,17 @@ log "Linkando dotfiles..."
 link_file() {
     local src="$1"
     local dest="$2"
-    if [ -f "$dest" ]; then
+    # Se já é o symlink correto, pula
+    if [ -L "$dest" ] && [ "$(readlink "$dest")" = "$src" ]; then
+        log "Já linkado: $dest"
+        return
+    fi
+    # Faz backup de arquivo real ou symlink antigo
+    if [ -e "$dest" ] || [ -L "$dest" ]; then
         warn "Backup: $dest -> ${dest}.bak"
         mv "$dest" "${dest}.bak"
     fi
+    mkdir -p "$(dirname "$dest")"
     ln -sf "$src" "$dest"
     log "Linkado: $dest"
 }
@@ -141,8 +154,52 @@ link_file() {
 link_file "$DOTFILES_DIR/.zshrc" "$HOME/.zshrc"
 link_file "$DOTFILES_DIR/.p10k.zsh" "$HOME/.p10k.zsh"
 link_file "$DOTFILES_DIR/.gitconfig" "$HOME/.gitconfig"
+link_file "$DOTFILES_DIR/.claude/settings.json" "$HOME/.claude/settings.json"
 
-# 9. Atuin (login se já tiver conta)
+# 9. Tailscale (apt oficial — no Linux a fórmula brew só entrega o CLI, sem daemon)
+install_tailscale() {
+    if [ ! -f /etc/os-release ]; then
+        warn "Sem /etc/os-release — pulando Tailscale"
+        return 0
+    fi
+    # shellcheck disable=SC1091
+    . /etc/os-release
+    local distro="${UBUNTU_CODENAME:-${VERSION_CODENAME:-}}"
+    if [ -z "$distro" ]; then
+        warn "Não consegui detectar codename do Ubuntu — pulando Tailscale"
+        return 0
+    fi
+
+    # Conserta source renomeada pelo do-release-upgrade (mesmo se já instalado)
+    if [ -f "/etc/apt/sources.list.d/tailscale.list.distUpgrade" ] \
+       && [ ! -f "/etc/apt/sources.list.d/tailscale.list" ]; then
+        warn "Restaurando source do Tailscale (renomeada pelo do-release-upgrade)"
+        sudo mv /etc/apt/sources.list.d/tailscale.list.distUpgrade \
+                /etc/apt/sources.list.d/tailscale.list || \
+            warn "Falha ao renomear source do Tailscale — não bloqueia"
+    fi
+
+    if command -v tailscale &>/dev/null; then
+        log "Tailscale já instalado"
+        return 0
+    fi
+
+    log "Instalando Tailscale para Ubuntu ${distro}..."
+    if curl -fsSL "https://pkgs.tailscale.com/stable/ubuntu/${distro}.noarmor.gpg" \
+        | sudo tee /usr/share/keyrings/tailscale-archive-keyring.gpg >/dev/null \
+       && curl -fsSL "https://pkgs.tailscale.com/stable/ubuntu/${distro}.tailscale-keyring.list" \
+        | sudo tee /etc/apt/sources.list.d/tailscale.list >/dev/null \
+       && sudo apt update \
+       && sudo apt install -y tailscale; then
+        sudo systemctl enable --now tailscaled || true
+        warn "Para autenticar: sudo tailscale up"
+    else
+        warn "Falha ao instalar Tailscale — siga manual em https://tailscale.com/download/linux"
+    fi
+}
+install_tailscale
+
+# 10. Atuin (login se já tiver conta)
 if command -v atuin &>/dev/null; then
     warn "Para sincronizar histórico, rode: atuin login"
 fi

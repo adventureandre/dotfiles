@@ -1,0 +1,18 @@
+# Backups gerados pelo install.sh
+*.bak
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editores
+*.swp
+*.swo
+.idea/
+.vscode/
+
+# Claude Code overrides locais (per-machine, não versionar)
+.claude/settings.local.json
+
+# Logs / temporários
+*.log

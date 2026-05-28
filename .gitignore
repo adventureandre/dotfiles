@@ -11,8 +11,8 @@ Thumbs.db
 .idea/
 .vscode/
 
-# Claude Code overrides locais (per-machine, não versionar)
-.claude/settings.local.json
+# Claude Code (per-machine, não versionar)
+.claude/
 
 # Logs / temporários
 *.log

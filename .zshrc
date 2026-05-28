@@ -110,3 +110,17 @@ alias find="fd"
 # Aliases projeto public-management (Sigep)
 alias legado='JAVA_HOME=~/.jdks/ms-11.0.30 PATH=~/.jdks/ms-11.0.30/bin:$PATH mvn -s .m2/settings.xml jetty:run -P jetty'
 alias legado-clean='JAVA_HOME=~/.jdks/ms-11.0.30 PATH=~/.jdks/ms-11.0.30/bin:$PATH mvn -s .m2/settings.xml clean install -DskipTests'
+
+# Docker: cada contexto usa seu próprio config (login do Hub separado por contexto)
+# - contexto "adventure" -> usuário adventureandre  (~/.docker-adventure)
+# - contexto "sigep"     -> usuário sigep2          (~/.docker-sigep)
+# - qualquer outro       -> config padrão           (~/.docker)
+docker() {
+  local ctx
+  ctx=$(command docker context show 2>/dev/null)
+  case "$ctx" in
+    adventure) DOCKER_CONFIG="$HOME/.docker-adventure" command docker "$@" ;;
+    sigep)     DOCKER_CONFIG="$HOME/.docker-sigep"     command docker "$@" ;;
+    *)         command docker "$@" ;;
+  esac
+}

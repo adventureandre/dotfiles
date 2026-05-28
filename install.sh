@@ -176,6 +176,17 @@ link_file "$DOTFILES_DIR/.p10k.zsh" "$HOME/.p10k.zsh"
 link_file "$DOTFILES_DIR/.gitconfig" "$HOME/.gitconfig"
 link_file "$DOTFILES_DIR/.claude/settings.json" "$HOME/.claude/settings.json"
 
+# 8b. Diretórios de config Docker por contexto (usados pela função docker() no .zshrc)
+for dir in "$HOME/.docker-adventure" "$HOME/.docker-sigep"; do
+    if [ ! -f "$dir/config.json" ]; then
+        log "Criando $dir/config.json"
+        mkdir -p "$dir"
+        echo '{"auths":{}}' > "$dir/config.json"
+    else
+        log "$dir/config.json já existe"
+    fi
+done
+
 # 9. Tailscale (apt oficial — no Linux a fórmula brew só entrega o CLI, sem daemon)
 install_tailscale() {
     if [ ! -f /etc/os-release ]; then

@@ -232,7 +232,12 @@ install_tailscale
 
 # 10. Atuin (login se já tiver conta)
 if command -v atuin &>/dev/null; then
-    warn "Para sincronizar histórico, rode: atuin login"
+    warn "Atuin: NÃO use apenas 'atuin login' — isso gera uma chave NOVA e quebra o sync."
+    warn "  1) Numa máquina que já sincroniza, rode: atuin key   (copie a frase)"
+    warn "  2) Aqui, logue JÁ com a chave:"
+    warn "       atuin login -u <usuario> -p <senha> -k \"<a frase da chave>\""
+    warn "  Se já logou sem a chave, corrija com: atuin store rekey \"<a frase da chave>\""
+    warn "  (guarde a chave num gerenciador de senhas — ela NÃO deve ir pro dotfiles público)"
 fi
 
 echo ""

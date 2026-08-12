@@ -29,31 +29,39 @@ cd ~/dotfiles
 - Plugins: `zsh-autosuggestions`, `zsh-syntax-highlighting`
 
 ### Pacotes via apt
-`git`, `curl`, `zsh`, `neovim`, `kubectx`
+A partir do Ubuntu 26.04 a maior parte das ferramentas Rust está no repositório oficial em versões equivalentes às do brew, então vêm do apt:
 
-### kubens
-Baixado direto do GitHub (o pacote `kubectx` do Ubuntu não inclui o binário `kubens`). Instalado em `~/.local/bin`.
-
-### Homebrew + ferramentas
 | Ferramenta | Função |
 |---|---|
-| `atuin` | histórico de shell sincronizado |
+| `git`, `curl`, `zsh`, `neovim` | básico |
+| `kubectx` | troca de contexto/namespace (já inclui o `kubens`) |
 | `bat` | `cat` com syntax highlight |
 | `btop` | monitor de recursos |
 | `eza` | substituto do `ls` |
-| `fd` | substituto do `find` |
-| `fzf` | fuzzy finder |
-| `gh` | GitHub CLI |
+| `fd-find` | substituto do `find` |
 | `git-delta` | diff colorido |
-| `kubernetes-cli` | `kubectl` |
-| `lazydocker` | TUI pro Docker |
-| `lazygit` | TUI pro Git |
-| `nvm` | gerenciador de versões do Node |
-| `pnpm` | gerenciador de pacotes Node |
 | `ripgrep` | `grep` rápido |
-| `thefuck` | corrige comando anterior |
-| `tldr` | man pages resumidas |
+| `tealdeer` | man pages resumidas (`tldr` em Rust) |
 | `zoxide` | `cd` inteligente |
+
+> O Debian renomeia dois binários para evitar conflito: `bat` vira `batcat` e `fd` vira `fdfind`. O script recria os nomes canônicos como symlinks em `~/.local/bin`.
+
+### Homebrew + ferramentas
+Só o que o apt não tem ou tem defasado demais:
+
+| Ferramenta | Função | Por que não vem do apt |
+|---|---|---|
+| `kubernetes-cli` | `kubectl` | não existe no apt |
+| `lazydocker` | TUI pro Docker | não existe no apt |
+| `nvm` | gerenciador de versões do Node | não existe no apt |
+| `pnpm` | gerenciador de pacotes Node | não existe no apt |
+| `gh` | GitHub CLI | apt tem 2.46, brew tem 2.97 |
+| `fzf` | fuzzy finder | apt tem 0.67, brew tem 0.74 |
+| `lazygit` | TUI pro Git | apt tem 0.57, brew tem 0.64 |
+| `atuin` | histórico de shell sincronizado | versão precisa bater entre as máquinas por causa do sync |
+
+### pay-respects
+Corretor de comandos (o `thefuck` foi arquivado pelo autor). Não está no apt nem no brew — instalado pelo script oficial em `~/.local/bin`. O alias `fuck` é mantido por muscle memory.
 
 ### Tailscale
 Instalado via repositório APT oficial (a fórmula do brew no Linux só entrega o CLI, sem o daemon). Após instalar, autentique com:
@@ -71,7 +79,8 @@ O script cria symlinks de `~/dotfiles/*` para o `$HOME`. Arquivos existentes sã
 | `.zshrc` | `~/.zshrc` |
 | `.p10k.zsh` | `~/.p10k.zsh` |
 | `.gitconfig` | `~/.gitconfig` |
-| `.claude/settings.json` | `~/.claude/settings.json` |
+
+> `~/.claude/settings.json` **não** é linkado: o diretório `.claude/` é gitignorado (config por máquina), então o alvo não existiria num clone novo.
 
 ## Pós-instalação
 

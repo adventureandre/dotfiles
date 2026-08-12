@@ -89,36 +89,40 @@ else
 fi
 
 # 5. Instalar pacotes apt
+# A partir do Ubuntu 26.04 as ferramentas Rust abaixo estão no repositório oficial
+# em versões equivalentes às do brew — não vale mais compilar/baixar via brew.
+# O pacote kubectx já inclui o kubens (não precisa mais baixar do GitHub).
 log "Instalando pacotes apt..."
 sudo apt update && sudo apt install -y \
     git \
     curl \
     zsh \
     neovim \
-    kubectx
+    kubectx \
+    bat \
+    btop \
+    eza \
+    fd-find \
+    git-delta \
+    ripgrep \
+    tealdeer \
+    zoxide
 
-# 5b. Instalar kubens (pacote kubectx do Ubuntu não inclui kubens)
-if ! command -v kubens &>/dev/null; then
-    log "Instalando kubens..."
-    mkdir -p "$HOME/.local/bin"
-    KUBENS_VERSION="v0.11.0"
-    ARCH="$(uname -m)"
-    case "$ARCH" in
-        x86_64)  KUBENS_ARCH="x86_64" ;;
-        aarch64) KUBENS_ARCH="arm64" ;;
-        armv7l)  KUBENS_ARCH="armv7" ;;
-        *) warn "Arquitetura $ARCH não suportada para kubens"; KUBENS_ARCH="" ;;
-    esac
-    if [ -n "$KUBENS_ARCH" ]; then
-        curl -sSL "https://github.com/ahmetb/kubectx/releases/download/${KUBENS_VERSION}/kubens_${KUBENS_VERSION}_linux_${KUBENS_ARCH}.tar.gz" \
-            -o /tmp/kubens.tar.gz
-        tar xzf /tmp/kubens.tar.gz -C "$HOME/.local/bin" kubens
-        chmod +x "$HOME/.local/bin/kubens"
-        rm -f /tmp/kubens.tar.gz
+# 5b. O Debian/Ubuntu renomeia dois binários para evitar conflito de nomes:
+#     bat -> batcat  e  fd -> fdfind. Recria os nomes canônicos em ~/.local/bin
+#     para que os aliases do .zshrc funcionem igual ao brew.
+mkdir -p "$HOME/.local/bin"
+link_apt_binary() {
+    local canonical="$1" actual="$2"
+    if command -v "$canonical" &>/dev/null; then
+        log "$canonical já disponível"
+    elif command -v "$actual" &>/dev/null; then
+        ln -sf "$(command -v "$actual")" "$HOME/.local/bin/$canonical"
+        log "Symlink: $canonical -> $actual"
     fi
-else
-    log "kubens já instalado"
-fi
+}
+link_apt_binary bat batcat
+link_apt_binary fd fdfind
 
 # 6. Instalar Homebrew
 if ! command -v brew &>/dev/null; then
@@ -130,25 +134,34 @@ else
 fi
 
 # 7. Instalar ferramentas via Brew
+# Só o que o apt do Ubuntu 26.04 não tem, ou tem defasado demais:
+#   - kubernetes-cli / lazydocker / nvm / pnpm : não existem no apt
+#   - gh      : apt tem 2.46, brew tem 2.97
+#   - fzf     : apt tem 0.67, brew tem 0.74
+#   - lazygit : apt tem 0.57, brew tem 0.64
+#   - atuin   : versão precisa bater entre as máquinas por causa do sync
 log "Instalando ferramentas via Brew..."
 brew install \
     atuin \
-    bat \
-    btop \
-    eza \
-    fd \
     fzf \
     gh \
-    git-delta \
     kubernetes-cli \
     lazydocker \
     lazygit \
     nvm \
-    pnpm \
-    ripgrep \
-    thefuck \
-    tldr \
-    zoxide
+    pnpm
+
+# 7b. pay-respects (corretor de comandos que substituiu o thefuck, arquivado
+#     pelo autor). Não está no apt nem no brew — instalador oficial põe em
+#     ~/.local/bin, que já está no PATH do .zshrc.
+if ! command -v pay-respects &>/dev/null; then
+    log "Instalando pay-respects..."
+    curl -sSfL https://raw.githubusercontent.com/iffse/pay-respects/main/install.sh \
+        | sh -s -- --bin-dir "$HOME/.local/bin" \
+        || warn "Falha ao instalar pay-respects — o .zshrc cai no thefuck se existir"
+else
+    log "pay-respects já instalado"
+fi
 
 # 8. Linkar dotfiles
 log "Linkando dotfiles..."
@@ -174,7 +187,9 @@ link_file() {
 link_file "$DOTFILES_DIR/.zshrc" "$HOME/.zshrc"
 link_file "$DOTFILES_DIR/.p10k.zsh" "$HOME/.p10k.zsh"
 link_file "$DOTFILES_DIR/.gitconfig" "$HOME/.gitconfig"
-link_file "$DOTFILES_DIR/.claude/settings.json" "$HOME/.claude/settings.json"
+# NÃO linkar .claude/settings.json: o diretório .claude/ é gitignorado
+# (config por máquina), então o alvo nunca existe num clone novo e o link
+# ficava quebrado — além de mandar o settings.json real pra .bak.
 
 # 8b. Diretórios de config Docker por contexto (usados pela função docker() no .zshrc)
 for dir in "$HOME/.docker-adventure" "$HOME/.docker-sigep"; do

@@ -56,10 +56,13 @@ export VISUAL='nvim'
 # Linguagem
 export LANG=pt_BR.UTF-8
 
-# Java (só se o JDK estiver instalado)
-if [ -d "$HOME/.jdks/ms-21.0.10" ]; then
-  export JAVA_HOME="$HOME/.jdks/ms-21.0.10"
-fi
+# Java: usa o JDK mais recente encontrado em ~/.jdks (não fixa a versão, que muda
+# a cada atualização do Microsoft OpenJDK). Silencioso se não houver nenhum.
+# (N/n) = nullglob + só diretórios + ordenação numérica; sem isso o zsh aborta
+# com "no matches found" quando ~/.jdks está vazio.
+_jdks=("$HOME"/.jdks/*(N/n))
+(( ${#_jdks} )) && export JAVA_HOME="${_jdks[-1]}"
+unset _jdks
 
 # Bun
 export BUN_INSTALL="$HOME/.bun"
@@ -78,7 +81,7 @@ export NVM_DIR="$HOME/.nvm"
 # pay-respects - corretor de comandos (substitui thefuck, que foi deprecado)
 # Mantém o alias 'fuck' por muscle memory
 if command -v pay-respects &>/dev/null; then
-  eval "$(pay-respects --alias fuck)"
+  eval "$(pay-respects zsh --alias fuck)"
 elif command -v thefuck &>/dev/null; then
   eval "$(thefuck --alias)"
 fi
@@ -107,9 +110,22 @@ alias lt="eza --tree --level=2"
 alias cat="bat --style=auto"
 alias find="fd"
 
-# Aliases projeto public-management (Sigep)
-alias legado='JAVA_HOME=~/.jdks/ms-11.0.30 PATH=~/.jdks/ms-11.0.30/bin:$PATH mvn -s .m2/settings.xml jetty:run -P jetty'
-alias legado-clean='JAVA_HOME=~/.jdks/ms-11.0.30 PATH=~/.jdks/ms-11.0.30/bin:$PATH mvn -s .m2/settings.xml clean install -DskipTests'
+# Projeto public-management (Sigep) — o legado precisa de JDK 11.
+# Localiza qualquer JDK 11 em ~/.jdks em vez de fixar o patch, e avisa se faltar
+# em vez de falhar com erro obscuro do Maven.
+_legado_run() {
+  local -a jdks
+  jdks=("$HOME"/.jdks/*11*(N/n))
+  if (( ! ${#jdks} )); then
+    echo "legado: nenhum JDK 11 encontrado em ~/.jdks" >&2
+    return 1
+  fi
+  local jdk="${jdks[-1]}"
+  JAVA_HOME="$jdk" PATH="$jdk/bin:$PATH" mvn -s .m2/settings.xml "$@"
+}
+
+legado()       { _legado_run jetty:run -P jetty; }
+legado-clean() { _legado_run clean install -DskipTests; }
 
 # Docker: cada contexto usa seu próprio config (login do Hub separado por contexto)
 # - contexto "adventure" -> usuário adventureandre  (~/.docker-adventure)

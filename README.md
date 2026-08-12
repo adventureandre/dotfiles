@@ -63,6 +63,11 @@ Só o que o apt não tem ou tem defasado demais:
 ### pay-respects
 Corretor de comandos (o `thefuck` foi arquivado pelo autor). Não está no apt nem no brew — instalado pelo script oficial em `~/.local/bin`. O alias `fuck` é mantido por muscle memory.
 
+### Flatpak + Flathub
+`flatpak` mais o repositório Flathub (system-wide). Em máquinas com desktop também instala `gnome-software` e `gnome-software-plugin-flatpak` — o App Center padrão do Ubuntu é snap e não lista flatpaks. Em servidor essa parte gráfica é pulada.
+
+> Flatpaks só aparecem na interface depois de reiniciar a sessão.
+
 ### Tailscale
 Instalado via repositório APT oficial (a fórmula do brew no Linux só entrega o CLI, sem o daemon). Após instalar, autentique com:
 

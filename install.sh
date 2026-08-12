@@ -245,7 +245,39 @@ install_tailscale() {
 }
 install_tailscale
 
-# 10. Atuin (login se já tiver conta)
+# 10. Flatpak + Flathub
+# O gnome-software em deb é o que dá suporte a flatpak na interface (o App Center
+# padrão do Ubuntu é snap e não lista flatpaks). Só instala a parte gráfica se a
+# máquina tiver desktop — num servidor isso arrastaria o GNOME inteiro à toa.
+install_flatpak() {
+    if ! command -v flatpak &>/dev/null; then
+        log "Instalando Flatpak..."
+        sudo apt install -y flatpak || { warn "Falha ao instalar flatpak"; return 0; }
+    else
+        log "Flatpak já instalado"
+    fi
+
+    if command -v gnome-shell &>/dev/null || [ -n "${XDG_CURRENT_DESKTOP:-}" ]; then
+        log "Desktop detectado — instalando gnome-software + plugin flatpak..."
+        sudo apt install -y gnome-software gnome-software-plugin-flatpak || \
+            warn "Falha ao instalar gnome-software — o flatpak via CLI continua valendo"
+    else
+        log "Sem desktop — pulando gnome-software (flatpak CLI já serve)"
+    fi
+
+    # remote-add sem --user mexe na instalação de sistema, então precisa de sudo;
+    # sem ele o polkit tentaria abrir um prompt gráfico e falharia no script.
+    if sudo flatpak remote-add --if-not-exists flathub \
+        https://flathub.org/repo/flathub.flatpakrepo; then
+        log "Flathub configurado"
+        warn "Flatpaks só aparecem na interface após reiniciar a sessão."
+    else
+        warn "Falha ao adicionar o Flathub"
+    fi
+}
+install_flatpak
+
+# 11. Atuin (login se já tiver conta)
 if command -v atuin &>/dev/null; then
     warn "Atuin: NÃO use apenas 'atuin login' — isso gera uma chave NOVA e quebra o sync."
     warn "  1) Numa máquina que já sincroniza, rode: atuin key   (copie a frase)"

@@ -187,6 +187,7 @@ link_file() {
 link_file "$DOTFILES_DIR/.zshrc" "$HOME/.zshrc"
 link_file "$DOTFILES_DIR/.p10k.zsh" "$HOME/.p10k.zsh"
 link_file "$DOTFILES_DIR/.gitconfig" "$HOME/.gitconfig"
+link_file "$DOTFILES_DIR/atuin/config.toml" "$HOME/.config/atuin/config.toml"
 # NÃO linkar .claude/settings.json: o diretório .claude/ é gitignorado
 # (config por máquina), então o alvo nunca existe num clone novo e o link
 # ficava quebrado — além de mandar o settings.json real pra .bak.

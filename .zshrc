@@ -45,9 +45,11 @@ ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE="fg=8"
 ZSH_AUTOSUGGEST_STRATEGY=(history completion)
 ZSH_AUTOSUGGEST_USE_ASYNC=true
 
-# Navegação com setas ↑ ↓ baseada no histórico
-bindkey '^[[A' history-search-backward
-bindkey '^[[B' history-search-forward
+# Nota: a seta ↑ é ligada ao atuin (veja o init lá embaixo), que sobrescreve
+# qualquer bindkey definido aqui em cima. Para voltar à busca por prefixo do
+# zsh, troque o init por 'atuin init zsh --disable-up-arrow' e reponha:
+#   bindkey '^[[A' history-search-backward
+#   bindkey '^[[B' history-search-forward
 
 # Editor padrão
 export EDITOR='nvim'
@@ -86,11 +88,14 @@ elif command -v thefuck &>/dev/null; then
   eval "$(thefuck --alias)"
 fi
 
-# atuin - histórico de comandos inteligente
-command -v atuin &>/dev/null && eval "$(atuin init zsh)"
-
-# fzf - busca fuzzy (Ctrl+R = histórico, Ctrl+T = arquivos, Alt+C = diretórios)
+# fzf - busca fuzzy (Ctrl+T = arquivos, Alt+C = diretórios)
+# Vem ANTES do atuin de propósito: o fzf também liga o Ctrl+R ao histórico local,
+# e quem carrega por último vence. Queremos o Ctrl+R no atuin (histórico
+# sincronizado entre máquinas), então o atuin precisa vir depois.
 command -v fzf &>/dev/null && eval "$(fzf --zsh)"
+
+# atuin - histórico de comandos sincronizado (Ctrl+R e seta ↑)
+command -v atuin &>/dev/null && eval "$(atuin init zsh)"
 
 # zoxide - cd inteligente (use "z pasta" em vez de "cd /caminho/longo/pasta")
 command -v zoxide &>/dev/null && eval "$(zoxide init zsh)"

@@ -1,0 +1,43 @@
+# Atuin — histórico de shell sincronizado entre máquinas
+# Referência completa: https://docs.atuin.sh/configuration/config/
+#
+# ATENÇÃO: este arquivo é versionado no dotfiles (é público).
+# Nada de segredo aqui. A chave de criptografia e a sessão ficam em
+# ~/.local/share/atuin/{key,session} e NÃO devem ser versionadas.
+
+## Enter executa o comando selecionado direto, em vez de só colar na linha.
+enter_accept = true
+
+## Busca fuzzy: digitar "gitpsh" encontra "git push".
+search_mode = "fuzzy"
+
+## Por padrão busca em todas as sessões e todas as máquinas sincronizadas.
+filter_mode = "global"
+
+## A seta ↑ abre o atuin com a mesma busca global do Ctrl+R.
+search_mode_shell_up_key_binding = "fuzzy"
+filter_mode_shell_up_key_binding = "global"
+
+## Interface compacta e embutida no terminal, em vez de tela cheia.
+style = "compact"
+inline_height = 20
+show_preview = true
+
+## Quem atualiza o atuin aqui é o brew — não precisa checar sozinho.
+update_check = false
+
+## Sincronização.
+auto_sync = true
+sync_address = "https://api.atuin.sh"
+sync_frequency = "5m"
+
+## Remove tokens e chaves conhecidas (AWS, GitHub, Slack...) antes de gravar.
+## Não é infalível: senha digitada como argumento solto continua entrando.
+secrets_filter = true
+
+## Guarda também os comandos que falharam — útil pra repescar o que deu errado.
+store_failed = true
+
+[stats]
+## Trata "sudo X" como X nas estatísticas, em vez de contar tudo como "sudo".
+common_prefix = ["sudo"]

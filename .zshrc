@@ -145,3 +145,19 @@ docker() {
     *)         command docker "$@" ;;
   esac
 }
+
+# bun completions
+[ -s "/home/adv-pc/.bun/_bun" ] && source "/home/adv-pc/.bun/_bun"
+
+# Monitoramento Sigep — deixa o comando `sigep` funcionar de qualquer pasta
+export PATH="$PATH:/home/adv-pc/Projetos/Sigep/Monitoramento"
+
+# Android SDK (emulador via command-line tools, sem Android Studio)
+export ANDROID_HOME="$HOME/Android/Sdk"
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
+export PATH="$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator"
+
+# Claude Code — duas contas, mesmo contexto (CLAUDE.md, memória, settings, projetos)
+# ~/.claude-smr aponta via symlink para ~/.claude; só o login (.credentials.json) é separado
+alias claude-andre='env -u CLAUDE_CONFIG_DIR claude'
+alias claude-smr='CLAUDE_CONFIG_DIR="$HOME/.claude-smr" claude'

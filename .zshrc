@@ -149,9 +149,6 @@ docker() {
 # bun completions
 [ -s "/home/adv-pc/.bun/_bun" ] && source "/home/adv-pc/.bun/_bun"
 
-# Monitoramento Sigep — deixa o comando `sigep` funcionar de qualquer pasta
-export PATH="$PATH:/home/adv-pc/Projetos/Sigep/Monitoramento"
-
 # Android SDK (emulador via command-line tools, sem Android Studio)
 export ANDROID_HOME="$HOME/Android/Sdk"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"

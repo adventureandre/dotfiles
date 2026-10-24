@@ -115,23 +115,6 @@ alias lt="eza --tree --level=2"
 alias cat="bat --style=auto"
 alias find="fd"
 
-# Projeto public-management (Sigep) — o legado precisa de JDK 11.
-# Localiza qualquer JDK 11 em ~/.jdks em vez de fixar o patch, e avisa se faltar
-# em vez de falhar com erro obscuro do Maven.
-_legado_run() {
-  local -a jdks
-  jdks=("$HOME"/.jdks/*11*(N/n))
-  if (( ! ${#jdks} )); then
-    echo "legado: nenhum JDK 11 encontrado em ~/.jdks" >&2
-    return 1
-  fi
-  local jdk="${jdks[-1]}"
-  JAVA_HOME="$jdk" PATH="$jdk/bin:$PATH" mvn -s .m2/settings.xml "$@"
-}
-
-legado()       { _legado_run jetty:run -P jetty; }
-legado-clean() { _legado_run clean install -DskipTests; }
-
 # Docker: cada contexto usa seu próprio config (login do Hub separado por contexto)
 # - contexto "adventure" -> usuário adventureandre  (~/.docker-adventure)
 # - contexto "sigep"     -> usuário sigep2          (~/.docker-sigep)
@@ -145,9 +128,6 @@ docker() {
     *)         command docker "$@" ;;
   esac
 }
-
-# bun completions
-[ -s "/home/adv-pc/.bun/_bun" ] && source "/home/adv-pc/.bun/_bun"
 
 # Android SDK (emulador via command-line tools, sem Android Studio)
 export ANDROID_HOME="$HOME/Android/Sdk"

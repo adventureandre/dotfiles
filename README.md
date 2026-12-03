@@ -68,6 +68,9 @@ Corretor de comandos (o `thefuck` foi arquivado pelo autor). Não está no apt n
 
 > Flatpaks só aparecem na interface depois de reiniciar a sessão.
 
+### SDKMAN e Bun
+Instalados pelos scripts oficiais. O Java vem do SDKMAN (`sdk install java`); o `.zshrc` carrega o SDKMAN no fim do arquivo.
+
 ### Tailscale
 Instalado via repositório APT oficial (a fórmula do brew no Linux só entrega o CLI, sem o daemon). Após instalar, autentique com:
 
@@ -84,6 +87,7 @@ O script cria symlinks de `~/dotfiles/*` para o `$HOME`. Arquivos existentes sã
 | `.zshrc` | `~/.zshrc` |
 | `.p10k.zsh` | `~/.p10k.zsh` |
 | `.gitconfig` | `~/.gitconfig` |
+| `atuin/config.toml` | `~/.config/atuin/config.toml` |
 
 > `~/.claude/settings.json` **não** é linkado: o diretório `.claude/` é gitignorado (config por máquina), então o alvo não existiria num clone novo.
 
@@ -91,7 +95,7 @@ O script cria symlinks de `~/dotfiles/*` para o `$HOME`. Arquivos existentes sã
 
 ```bash
 source ~/.zshrc      # ou abra um novo terminal
-atuin login          # opcional, sincroniza histórico
+atuin login -u <usuario> -p <senha> -k "<chave>"   # histórico sincronizado (ver aviso do install.sh)
 sudo tailscale up    # se for usar Tailscale
 ```
 

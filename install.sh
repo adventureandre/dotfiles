@@ -158,7 +158,7 @@ if ! command -v pay-respects &>/dev/null; then
     log "Instalando pay-respects..."
     curl -sSfL https://raw.githubusercontent.com/iffse/pay-respects/main/install.sh \
         | sh -s -- --bin-dir "$HOME/.local/bin" \
-        || warn "Falha ao instalar pay-respects — o .zshrc cai no thefuck se existir"
+        || warn "Falha ao instalar pay-respects"
 else
     log "pay-respects já instalado"
 fi
@@ -192,16 +192,22 @@ link_file "$DOTFILES_DIR/atuin/config.toml" "$HOME/.config/atuin/config.toml"
 # (config por máquina), então o alvo nunca existe num clone novo e o link
 # ficava quebrado — além de mandar o settings.json real pra .bak.
 
-# 8b. Diretórios de config Docker por contexto (usados pela função docker() no .zshrc)
-for dir in "$HOME/.docker-adventure" "$HOME/.docker-sigep"; do
-    if [ ! -f "$dir/config.json" ]; then
-        log "Criando $dir/config.json"
-        mkdir -p "$dir"
-        echo '{"auths":{}}' > "$dir/config.json"
-    else
-        log "$dir/config.json já existe"
-    fi
-done
+# 8b. SDKMAN (Java) — o .zshrc carrega no fim
+if [ ! -d "$HOME/.sdkman" ]; then
+    log "Instalando SDKMAN..."
+    curl -s "https://get.sdkman.io?rcupdate=false" | bash || warn "Falha ao instalar SDKMAN"
+    warn "Java: sdk install java"
+else
+    log "SDKMAN já instalado"
+fi
+
+# 8c. Bun
+if [ ! -d "$HOME/.bun" ]; then
+    log "Instalando Bun..."
+    curl -fsSL https://bun.sh/install | bash || warn "Falha ao instalar Bun"
+else
+    log "Bun já instalado"
+fi
 
 # 9. Tailscale (apt oficial — no Linux a fórmula brew só entrega o CLI, sem daemon)
 install_tailscale() {

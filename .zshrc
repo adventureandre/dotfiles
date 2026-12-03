@@ -58,20 +58,12 @@ export VISUAL='nvim'
 # Linguagem
 export LANG=pt_BR.UTF-8
 
-# Java: usa o JDK mais recente encontrado em ~/.jdks (não fixa a versão, que muda
-# a cada atualização do Microsoft OpenJDK). Silencioso se não houver nenhum.
-# (N/n) = nullglob + só diretórios + ordenação numérica; sem isso o zsh aborta
-# com "no matches found" quando ~/.jdks está vazio.
-_jdks=("$HOME"/.jdks/*(N/n))
-(( ${#_jdks} )) && export JAVA_HOME="${_jdks[-1]}"
-unset _jdks
-
 # Bun
 export BUN_INSTALL="$HOME/.bun"
 [ -s "$BUN_INSTALL/_bun" ] && source "$BUN_INSTALL/_bun"
 
 # PATH customizado (consolidado, sem duplicações)
-export PATH="$HOME/bin:$HOME/.local/bin:${JAVA_HOME:+$JAVA_HOME/bin:}$BUN_INSTALL/bin:$PATH"
+export PATH="$HOME/.local/bin:$BUN_INSTALL/bin:$PATH"
 
 # NVM
 export NVM_DIR="$HOME/.nvm"
@@ -80,13 +72,8 @@ export NVM_DIR="$HOME/.nvm"
 
 # --- Ferramentas turbinadas ---
 
-# pay-respects - corretor de comandos (substitui thefuck, que foi deprecado)
-# Mantém o alias 'fuck' por muscle memory
-if command -v pay-respects &>/dev/null; then
-  eval "$(pay-respects zsh --alias fuck)"
-elif command -v thefuck &>/dev/null; then
-  eval "$(thefuck --alias)"
-fi
+# pay-respects - corretor de comandos (alias 'fuck' mantido por costume)
+command -v pay-respects &>/dev/null && eval "$(pay-respects zsh --alias fuck)"
 
 # fzf - busca fuzzy (Ctrl+T = arquivos, Alt+C = diretórios)
 # Vem ANTES do atuin de propósito: o fzf também liga o Ctrl+R ao histórico local,
@@ -115,26 +102,16 @@ alias lt="eza --tree --level=2"
 alias cat="bat --style=auto"
 alias find="fd"
 
-# Docker: cada contexto usa seu próprio config (login do Hub separado por contexto)
-# - contexto "adventure" -> usuário adventureandre  (~/.docker-adventure)
-# - contexto "sigep"     -> usuário sigep2          (~/.docker-sigep)
-# - qualquer outro       -> config padrão           (~/.docker)
-docker() {
-  local ctx
-  ctx=$(command docker context show 2>/dev/null)
-  case "$ctx" in
-    adventure) DOCKER_CONFIG="$HOME/.docker-adventure" command docker "$@" ;;
-    sigep)     DOCKER_CONFIG="$HOME/.docker-sigep"     command docker "$@" ;;
-    *)         command docker "$@" ;;
-  esac
-}
-
-# Android SDK (emulador via command-line tools, sem Android Studio)
-export ANDROID_HOME="$HOME/Android/Sdk"
-export ANDROID_SDK_ROOT="$ANDROID_HOME"
-export PATH="$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator"
-
 # Claude Code — duas contas, mesmo contexto (CLAUDE.md, memória, settings, projetos)
 # ~/.claude-smr aponta via symlink para ~/.claude; só o login (.credentials.json) é separado
 alias claude-andre='env -u CLAUDE_CONFIG_DIR claude'
 alias claude-smr='CLAUDE_CONFIG_DIR="$HOME/.claude-smr" claude'
+
+# SDKMAN (Java): precisa ficar no fim do arquivo.
+# Ele usa o find de verdade; o alias find=fd quebra o carregamento, então sai e volta.
+export SDKMAN_DIR="$HOME/.sdkman"
+if [[ -s "$HOME/.sdkman/bin/sdkman-init.sh" ]]; then
+  unalias find 2>/dev/null
+  source "$HOME/.sdkman/bin/sdkman-init.sh"
+  alias find="fd"
+fi

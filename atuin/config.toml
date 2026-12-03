@@ -38,6 +38,22 @@ secrets_filter = true
 ## Guarda também os comandos que falharam — útil pra repescar o que deu errado.
 store_failed = true
 
+## Comandos que não são gravados (e que `atuin history prune` apaga do que já existe)
+history_filter = [
+  # navegação sem valor
+  '^\s*(ls|ll|la|lt|LS|clear|pwd|exit|history)\s*$',
+  # digitação errada
+  '^\s*(cladue|claue|cladu|ladue|laude|cla0|clerar|cliar|gti|cde|ce|s|na0|mr|um|rode|kpg|area|back|rr:|;s)(\s|$)',
+  # pedaço de caminho com espaço colado como comando
+  '^\s*(backend|frontend|web|utils|Aurora|aurora|sso|contabilidade|Gestao|Cidadao|Mobile|Projetos|Projetos/\S*|Sigep/\S*|Centi/\S*|openspec/|PedidosFacil|dotfiles/install\.sh)(\s|$)',
+  # hash solto
+  '^\s*[0-9a-f]{40,}\s*$',
+  # login com token na linha de comando
+  '^\s*dokploy auth .*-t\s',
+  # caminhos temporários de sessões do Claude
+  '/tmp/claude-',
+]
+
 [stats]
 ## Trata "sudo X" como X nas estatísticas, em vez de contar tudo como "sudo".
 common_prefix = ["sudo"]

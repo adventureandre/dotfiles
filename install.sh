@@ -207,9 +207,38 @@ link_file "$DOTFILES_DIR/atuin/config.toml" "$HOME/.config/atuin/config.toml"
 if [ ! -d "$HOME/.sdkman" ]; then
     log "Instalando SDKMAN..."
     curl -s "https://get.sdkman.io?rcupdate=false" | bash || warn "Falha ao instalar SDKMAN"
-    warn "Java: sdk install java"
 else
     log "SDKMAN já instalado"
+fi
+
+# 8b-2. Java 25 e Maven (SDKMAN). Subshell porque o SDKMAN não convive com "set -e"
+if [ -s "$HOME/.sdkman/bin/sdkman-init.sh" ]; then
+    (
+        set +e
+        export SDKMAN_DIR="$HOME/.sdkman"
+        . "$SDKMAN_DIR/bin/sdkman-init.sh"
+        if [ ! -e "$SDKMAN_DIR/candidates/java/current" ]; then
+            log "Instalando Java 25..."
+            sdk install java 25.0.5.1+2-tem </dev/null
+        fi
+        if [ ! -e "$SDKMAN_DIR/candidates/maven/current" ]; then
+            log "Instalando Maven..."
+            sdk install maven 3.10.0 </dev/null
+        fi
+    ) || warn "Falha ao instalar Java/Maven pelo SDKMAN"
+fi
+
+# 8b-3. Node 24 (nvm)
+NVM_SH="$(brew --prefix nvm 2>/dev/null)/nvm.sh"
+if [ -s "$NVM_SH" ]; then
+    mkdir -p "$HOME/.nvm"
+    (
+        set +e
+        export NVM_DIR="$HOME/.nvm"
+        . "$NVM_SH" --no-use
+        nvm ls 24 >/dev/null 2>&1 || nvm install 24
+        nvm alias default 24 >/dev/null
+    ) || warn "Falha ao instalar o Node pelo nvm"
 fi
 
 # 8c. Bun

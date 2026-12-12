@@ -72,7 +72,7 @@ Corretor de comandos (o `thefuck` foi arquivado pelo autor). Não está no apt n
 > Flatpaks só aparecem na interface depois de reiniciar a sessão.
 
 ### SDKMAN e Bun
-Instalados pelos scripts oficiais. O Java vem do SDKMAN (`sdk install java`); o `.zshrc` carrega o SDKMAN no fim do arquivo.
+Instalados pelos scripts oficiais. O SDKMAN instala o Java 25 (Temurin) e o Maven; o `nvm` instala o Node 24. O `.zshrc` carrega o SDKMAN no fim do arquivo.
 
 ### Tailscale
 Instalado via repositório APT oficial (a fórmula do brew no Linux só entrega o CLI, sem o daemon). Após instalar, autentique com:

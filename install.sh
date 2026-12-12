@@ -47,10 +47,17 @@ if ! command -v zsh &>/dev/null; then
     sudo apt update && sudo apt install -y zsh
 fi
 
-# 1b. Definir Zsh como shell padrão (não falha se chsh exigir senha em SSH)
-if [ "$(basename "${SHELL:-}")" != "zsh" ]; then
+# 1b. Definir Zsh como shell padrão. Usa sudo porque ele deixa errar a senha e
+#     tentar de novo; o chsh sozinho desiste no primeiro erro. Consulta o passwd
+#     porque $SHELL só muda depois de sair da sessão e entrar de novo.
+ZSH_BIN="$(command -v zsh)"
+if [ "$(getent passwd "$USER" | cut -d: -f7)" != "$ZSH_BIN" ]; then
     log "Mudando shell padrão para zsh..."
-    chsh -s "$(which zsh)" || warn "Falha ao mudar shell. Rode manualmente: chsh -s $(which zsh)"
+    if sudo chsh -s "$ZSH_BIN" "$USER"; then
+        warn "Saia da sessão e entre de novo para o zsh valer"
+    else
+        warn "Falha ao mudar shell. Rode manualmente: sudo chsh -s $ZSH_BIN $USER"
+    fi
 else
     log "Zsh já é o shell padrão"
 fi
@@ -104,7 +111,9 @@ sudo apt update && sudo apt install -y \
     eza \
     fd-find \
     git-delta \
+    rclone \
     ripgrep \
+    syncthing \
     tealdeer \
     zoxide
 
@@ -140,9 +149,11 @@ fi
 #   - fzf     : apt tem 0.67, brew tem 0.74
 #   - lazygit : apt tem 0.57, brew tem 0.64
 #   - atuin   : versão precisa bater entre as máquinas por causa do sync
+#   - awscli  : precisa ser recente por causa do `aws login`
 log "Instalando ferramentas via Brew..."
 brew install \
     atuin \
+    awscli \
     fzf \
     gh \
     kubernetes-cli \
@@ -284,14 +295,28 @@ install_flatpak() {
 }
 install_flatpak
 
-# 11. Atuin (login se já tiver conta)
+# 10b. DBeaver (deb oficial) — só em máquina com desktop
+if ! command -v gnome-shell &>/dev/null && [ -z "${XDG_CURRENT_DESKTOP:-}" ]; then
+    log "Sem desktop — pulando DBeaver"
+elif command -v dbeaver-ce &>/dev/null; then
+    log "DBeaver já instalado"
+else
+    log "Instalando DBeaver..."
+    DBEAVER_TMP="$(mktemp -d)"
+    chmod 755 "$DBEAVER_TMP"
+    if curl -fsSL -o "$DBEAVER_TMP/dbeaver.deb" https://dbeaver.io/files/dbeaver-ce_latest_amd64.deb; then
+        sudo apt install -y "$DBEAVER_TMP/dbeaver.deb" || warn "Falha ao instalar DBeaver"
+    else
+        warn "Falha ao baixar DBeaver"
+    fi
+    rm -rf "$DBEAVER_TMP"
+fi
+
+# 11. Atuin: o login vem depois do restore.sh, que traz a chave do histórico
 if command -v atuin &>/dev/null; then
-    warn "Atuin: NÃO use apenas 'atuin login' — isso gera uma chave NOVA e quebra o sync."
-    warn "  1) Numa máquina que já sincroniza, rode: atuin key   (copie a frase)"
-    warn "  2) Aqui, logue JÁ com a chave:"
-    warn "       atuin login -u <usuario> -p <senha> -k \"<a frase da chave>\""
-    warn "  Se já logou sem a chave, corrija com: atuin store rekey \"<a frase da chave>\""
-    warn "  (guarde a chave num gerenciador de senhas — ela NÃO deve ir pro dotfiles público)"
+    warn "Atuin: rode ./restore.sh ANTES do login — ele restaura a chave do histórico."
+    warn "  Depois: atuin login (abre o navegador; deixe a chave em branco) e atuin sync -f"
+    warn "  Nunca use --reset-store: apaga todo o histórico sincronizado."
 fi
 
 echo ""

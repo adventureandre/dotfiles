@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# Backup deste PC no S3. Só roda depois que o restore.sh terminar (marca abaixo).
+#   projetos: "copy", nunca apaga nada da nuvem
+#   configs : "sync" em configs/pcs/<nome-do-pc>/, separado por máquina
+# Uso: adv-backup [--dry-run]
+set -uo pipefail
+
+BUCKET="${ADV_BUCKET:-s3:adv-bucket-01}"
+# Pastas ao lado da ADV que também vão para o S3, em projetos/<nome>/
+EXTRAS="${ADV_EXTRAS:-BIOS}"
+if [ -z "${ADV_DIR:-}" ]; then
+    ADV_DIR="$HOME/Projetos/ADV"
+    [ -d /dados/Projetos/ADV ] && ADV_DIR=/dados/Projetos/ADV
+fi
+PC="$(hostname)"
+DEST="$BUCKET/configs/pcs/$PC"
+STATE="$HOME/.local/state/adv"
+FILTROS="$HOME/.config/rclone"
+EXTRA=()
+[ "${1:-}" = "--dry-run" ] && EXTRA=(--dry-run)
+
+falhar() {
+    echo "ERRO: $1" >&2
+    command -v notify-send >/dev/null && notify-send -u critical "Backup ADV falhou" "$1" 2>/dev/null
+    exit 1
+}
+
+[ -f "$STATE/restaurado" ] || falhar "Este PC ainda não foi restaurado. Rode ~/dotfiles/restore.sh antes."
+[ -n "$(ls -A "$ADV_DIR" 2>/dev/null)" ] || falhar "$ADV_DIR não existe ou está vazia."
+
+exec 9>"$STATE/backup.lock"
+flock -n 9 || { echo "Já existe um backup em andamento."; exit 0; }
+rclone lsd "$BUCKET" >/dev/null 2>&1 || falhar "Sem acesso ao S3 (login da AWS expirado ou sem internet)."
+
+erros=0
+config() { # config <origem> <nome> [opções do rclone]
+    local src="$1" nome="$2"; shift 2
+    [ -n "$(ls -A "$src" 2>/dev/null)" ] || { echo "pulado (vazio): $nome"; return; }
+    if rclone sync "$src" "$DEST/$nome" --max-delete 50 "${EXTRA[@]}" "$@"; then
+        echo "ok: $nome"
+    else
+        echo "falhou: $nome"; erros=$((erros + 1))
+    fi
+}
+
+config "$HOME/.ssh" ssh
+config "$HOME/.config/gh" gh
+config "$HOME/.config/zed" zed
+config "$HOME/.config/rclone" rclone
+ATUIN_DIR="$HOME/.atuin/data"
+[ -f "$ATUIN_DIR/key" ] || ATUIN_DIR="$HOME/.local/share/atuin"
+config "$ATUIN_DIR" atuin --include /key
+config "$HOME/.local/share/DBeaverData" dbeaver --filter-from "$FILTROS/dbeaver-filter.txt"
+config "$HOME/.claude" claude --copy-links --filter-from "$FILTROS/claude-filter.txt"
+
+# Thunderbird: contas, senhas, contatos, filtros e pastas locais. Os e-mails IMAP
+# ficam de fora porque são baixados de novo do servidor.
+TB="$(ls -t "$HOME"/snap/thunderbird/common/.thunderbird/*/prefs.js \
+    "$HOME"/.var/app/org.mozilla.*hunderbird*/.thunderbird/*/prefs.js \
+    "$HOME"/.thunderbird/*/prefs.js 2>/dev/null | head -1)"
+if [ -n "$TB" ]; then
+    config "$(dirname "$TB")" thunderbird \
+        --filter '+ /prefs.js' --filter '+ /logins.json' --filter '+ /key4.db' \
+        --filter '+ /cert9.db' --filter '+ /abook*.sqlite' --filter '+ /history.sqlite' \
+        --filter '+ /Mail/**' --filter '+ /ImapMail/**/msgFilterRules.dat' --filter '- **'
+fi
+
+projetos() { # projetos <origem> <destino> <nome>
+    [ -n "$(ls -A "$1" 2>/dev/null)" ] || { echo "pulado (não existe aqui): $3"; return; }
+    if rclone copy "$1" "$2" --filter-from "$FILTROS/adv-filter.txt" \
+        --update --use-server-modtime --skip-links --fast-list \
+        --transfers 16 --checkers 32 "${EXTRA[@]}"; then
+        echo "ok: projetos $3"
+    else
+        echo "falhou: projetos $3"; erros=$((erros + 1))
+    fi
+}
+projetos "$ADV_DIR" "$BUCKET" ADV
+for p in $EXTRAS; do
+    projetos "$(dirname "$ADV_DIR")/$p" "$BUCKET/projetos/$p" "$p"
+done
+
+[ "$erros" -eq 0 ] || falhar "$erros parte(s) falharam. Veja: journalctl --user -u adv-backup"
+[ ${#EXTRA[@]} -gt 0 ] || date -Is > "$STATE/ultimo-backup"

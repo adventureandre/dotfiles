@@ -16,3 +16,15 @@ Thumbs.db
 
 # Logs / temporários
 *.log
+
+# Segredos: ficam só no S3, nunca aqui
+rclone.conf
+.aws/
+.ssh/
+.env
+.env.*
+*.pem
+id_rsa*
+id_ed25519*
+hosts.yml
+credentials*

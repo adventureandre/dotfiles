@@ -40,7 +40,9 @@ A partir do Ubuntu 26.04 a maior parte das ferramentas Rust está no repositóri
 | `eza` | substituto do `ls` |
 | `fd-find` | substituto do `find` |
 | `git-delta` | diff colorido |
+| `rclone` | cópia de arquivos com a nuvem (S3 etc.) |
 | `ripgrep` | `grep` rápido |
+| `syncthing` | pastas de projetos iguais entre os PCs |
 | `tealdeer` | man pages resumidas (`tldr` em Rust) |
 | `zoxide` | `cd` inteligente |
 
@@ -59,6 +61,7 @@ Só o que o apt não tem ou tem defasado demais:
 | `fzf` | fuzzy finder | apt tem 0.67, brew tem 0.74 |
 | `lazygit` | TUI pro Git | apt tem 0.57, brew tem 0.64 |
 | `atuin` | histórico de shell sincronizado | versão precisa bater entre as máquinas por causa do sync |
+| `awscli` | AWS CLI | precisa ser recente por causa do `aws login` |
 
 ### pay-respects
 Corretor de comandos (o `thefuck` foi arquivado pelo autor). Não está no apt nem no brew — instalado pelo script oficial em `~/.local/bin`. O alias `fuck` é mantido por muscle memory.
@@ -95,9 +98,28 @@ O script cria symlinks de `~/dotfiles/*` para o `$HOME`. Arquivos existentes sã
 
 ```bash
 source ~/.zshrc      # ou abra um novo terminal
-atuin login -u <usuario> -p <senha> -k "<chave>"   # histórico sincronizado (ver aviso do install.sh)
+atuin login && atuin sync -f   # depois do restore.sh; deixe a chave em branco
 sudo tailscale up    # se for usar Tailscale
 ```
+
+### DBeaver
+Instalado pelo `.deb` oficial, só em máquinas com desktop. As conexões vêm do `restore.sh`.
+
+## Restaurar configs e projetos (S3)
+
+Os segredos ficam num bucket privado; aqui ficam só os scripts.
+
+```bash
+./restore.sh                  # login na AWS, configs e projetos
+adv-backup --dry-run          # simula o backup
+./restore.sh --ativar-backup  # liga o backup automático (a cada 1 hora)
+```
+
+- O `restore.sh` não sobrescreve o que já existe (a chave do Atuin é trocada, com cópia da anterior).
+- Configs: SSH, GitHub CLI, Zed, rclone, Atuin, DBeaver, Thunderbird e Claude Code.
+- Syncthing: o pareamento com o outro PC é manual, em `http://127.0.0.1:8384`.
+- O `adv-backup` só roda depois da restauração e nunca apaga projetos da nuvem.
+- As configs de cada PC ficam em `configs/pcs/<nome-do-pc>/`. Para restaurar de um deles: `./restore.sh --de <nome-do-pc>`.
 
 ## Idempotência
 

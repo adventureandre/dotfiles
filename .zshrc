@@ -107,6 +107,13 @@ alias find="fd"
 alias claude-andre='env -u CLAUDE_CONFIG_DIR claude'
 alias claude-smr='CLAUDE_CONFIG_DIR="$HOME/.claude-smr" claude'
 
+# Android SDK: o Expo e o Gradle acham o emulador e o adb por aqui
+export ANDROID_HOME="$HOME/Android/Sdk"
+export PATH="$PATH:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools"
+
+# Emulador do Android (aparelho virtual "android16"); solta do terminal
+alias android='"$HOME/Android/Sdk/emulator/emulator" -avd android16 -gpu host -no-metrics >/dev/null 2>&1 &!'
+
 # SDKMAN (Java): precisa ficar no fim do arquivo.
 # Ele usa o find de verdade; o alias find=fd quebra o carregamento, então sai e volta.
 export SDKMAN_DIR="$HOME/.sdkman"
